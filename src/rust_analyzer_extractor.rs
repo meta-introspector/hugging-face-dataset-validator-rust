@@ -437,8 +437,12 @@ impl RustAnalyzerExtractor {
                     println!("Processing file {}/{}: {}", file_index + 1, rust_files.len(), rust_file.display());
                 }
                 
+<<<<<<< HEAD
+                let source_code = std::fs::read_to_string(rust_file)
+                    .with_context(|| format!("Failed to read file: {}", rust_file.display()))?;
+
                 // Extract semantic analysis data for this phase
-                let file_records = self.extract_phase_data(rust_file, phase)?;
+                let file_records = self.extract_phase_data(&source_code, rust_file, phase)?;
                 phase_records.extend(file_records);
             }
 
@@ -683,8 +687,12 @@ impl RustAnalyzerExtractor {
         for (file_index, rust_file) in rust_files.iter().enumerate() {
             println!("Processing file {}/{}: {}", file_index + 1, rust_files.len(), rust_file.display());
             
+<<<<<<< HEAD
+            let source_code = std::fs::read_to_string(rust_file)
+                .with_context(|| format!("Failed to read file: {}", rust_file.display()))?;
+
             for phase in phases {
-                let phase_records = self.extract_phase_data(rust_file, phase)?;
+                let phase_records = self.extract_phase_data(&source_code, rust_file, phase)?;
                 records.extend(phase_records);
             }
         }
@@ -794,19 +802,21 @@ impl RustAnalyzerExtractor {
     /// 
     /// The method tracks processing start time for performance analysis,
     /// though timing is currently unused in the mock implementation.
-    fn extract_phase_data(&mut self, file_path: &Path, phase: &ProcessingPhase) -> Result<Vec<RustAnalyzerRecord>> {
+<<<<<<< HEAD
+    fn extract_phase_data(&mut self, source_code: &str, file_path: &Path, phase: &ProcessingPhase) -> Result<Vec<RustAnalyzerRecord>> {
         let _start_time = Instant::now();
         
         match phase {
-            ProcessingPhase::Parsing => self.extract_parsing_data(file_path),
-            ProcessingPhase::NameResolution => self.extract_name_resolution_data(file_path),
-            ProcessingPhase::TypeInference => self.extract_type_inference_data(file_path),
-            ProcessingPhase::HirGeneration => self.extract_hir_data(file_path),
-            ProcessingPhase::Diagnostics => self.extract_diagnostics_data(file_path),
-            ProcessingPhase::Completions => self.extract_completions_data(file_path),
-            ProcessingPhase::Hover => self.extract_hover_data(file_path),
-            ProcessingPhase::GotoDefinition => self.extract_goto_definition_data(file_path),
-            ProcessingPhase::FindReferences => self.extract_find_references_data(file_path),
+            ProcessingPhase::Parsing => self.extract_parsing_data(source_code, file_path),
+            ProcessingPhase::NameResolution => self.extract_name_resolution_data(source_code, file_path),
+            ProcessingPhase::TypeInference => self.extract_type_inference_data(source_code, file_path),
+            ProcessingPhase::HirGeneration => self.extract_hir_data(source_code, file_path),
+            ProcessingPhase::Diagnostics => self.extract_diagnostics_data(source_code, file_path),
+            ProcessingPhase::Completions => self.extract_completions_data(source_code, file_path),
+            ProcessingPhase::Hover => self.extract_hover_data(source_code, file_path),
+            ProcessingPhase::GotoDefinition => self.extract_goto_definition_data(source_code, file_path),
+            ProcessingPhase::FindReferences => self.extract_find_references_data(source_code, file_path),
+        }
         }
     }
 
@@ -848,10 +858,8 @@ impl RustAnalyzerExtractor {
     /// - Perform syntax-aware code completion
     /// - Detect and fix syntax errors
     /// - Generate syntactically correct code
-    fn extract_parsing_data(&mut self, file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
-        let source_code = std::fs::read_to_string(file_path)
-            .with_context(|| format!("Failed to read file: {}", file_path.display()))?;
-
+<<<<<<< HEAD
+    fn extract_parsing_data(&mut self, source_code: &str, file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
         // Mock parsing data - in real implementation, this would use rust-analyzer's parser
         let mut records = Vec::new();
         let lines: Vec<&str> = source_code.lines().collect();
@@ -929,8 +937,8 @@ impl RustAnalyzerExtractor {
     /// - Refactoring tools (rename, extract function)
     /// - Code navigation features
     /// - Understanding code structure and organization
-    fn extract_name_resolution_data(&mut self, file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
-        let source_code = std::fs::read_to_string(file_path)?;
+<<<<<<< HEAD
+    fn extract_name_resolution_data(&mut self, source_code: &str, file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
         let mut records = Vec::new();
 
         // Mock name resolution - focus on major definition sites
@@ -1007,8 +1015,8 @@ impl RustAnalyzerExtractor {
     /// - Detect type errors before compilation
     /// - Generate type-correct code completions
     /// - Perform type-aware refactoring
-    fn extract_type_inference_data(&mut self, file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
-        let source_code = std::fs::read_to_string(file_path)?;
+<<<<<<< HEAD
+    fn extract_type_inference_data(&mut self, source_code: &str, file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
         let mut records = Vec::new();
 
         // Mock type inference - focus on type-relevant constructs
@@ -1072,7 +1080,8 @@ impl RustAnalyzerExtractor {
     /// # Returns
     /// 
     /// An empty vector (placeholder implementation)
-    fn extract_hir_data(&mut self, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
+<<<<<<< HEAD
+    fn extract_hir_data(&mut self, _source_code: &str, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
         Ok(Vec::new()) // TODO: Implement HIR extraction
     }
 
@@ -1101,7 +1110,8 @@ impl RustAnalyzerExtractor {
     /// # Returns
     /// 
     /// An empty vector (placeholder implementation)
-    fn extract_diagnostics_data(&mut self, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
+<<<<<<< HEAD
+    fn extract_diagnostics_data(&mut self, _source_code: &str, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
         Ok(Vec::new()) // TODO: Implement diagnostics extraction
     }
 
@@ -1129,7 +1139,8 @@ impl RustAnalyzerExtractor {
     /// # Returns
     /// 
     /// An empty vector (placeholder implementation)
-    fn extract_completions_data(&mut self, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
+<<<<<<< HEAD
+    fn extract_completions_data(&mut self, _source_code: &str, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
         Ok(Vec::new()) // TODO: Implement completions extraction
     }
 
@@ -1159,7 +1170,8 @@ impl RustAnalyzerExtractor {
     /// # Returns
     /// 
     /// An empty vector (placeholder implementation)
-    fn extract_hover_data(&mut self, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
+<<<<<<< HEAD
+    fn extract_hover_data(&mut self, _source_code: &str, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
         Ok(Vec::new()) // TODO: Implement hover extraction
     }
 
@@ -1187,7 +1199,8 @@ impl RustAnalyzerExtractor {
     /// # Returns
     /// 
     /// An empty vector (placeholder implementation)
-    fn extract_goto_definition_data(&mut self, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
+<<<<<<< HEAD
+    fn extract_goto_definition_data(&mut self, _source_code: &str, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
         Ok(Vec::new()) // TODO: Implement goto definition extraction
     }
 
@@ -1216,7 +1229,8 @@ impl RustAnalyzerExtractor {
     /// # Returns
     /// 
     /// An empty vector (placeholder implementation)
-    fn extract_find_references_data(&mut self, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
+<<<<<<< HEAD
+    fn extract_find_references_data(&mut self, _source_code: &str, _file_path: &Path) -> Result<Vec<RustAnalyzerRecord>> {
         Ok(Vec::new()) // TODO: Implement find references extraction
     }
 
@@ -1536,6 +1550,46 @@ impl RustAnalyzerExtractor {
             "inference_method": "explicit"
         }).to_string()
     }
+<<<<<<< HEAD
+=======
+    /// Process a single Rust source file and generate Parquet files for HuggingFace dataset
+    /// 
+    /// This method is designed for processing individual Rust files directly from their
+    /// source code content, rather than reading from the filesystem. It's useful for
+    /// integrating with tools that provide source code in-memory (e.g., language servers,
+    /// AST transformers). The `virtual_file_path` is used for identification in the
+    /// generated records.
+    /// 
+    /// # Arguments
+    /// 
+    /// * `source_code` - The Rust source code content as a string slice
+    /// * `virtual_file_path` - A virtual path to identify the source (e.g., `/tmp/my_file.rs`)
+    /// * `phases` - List of processing phases to run (e.g., parsing, name resolution)
+    /// * `output_dir` - Directory where Parquet files will be written
+    pub fn process_single_file_to_parquet(&mut self, source_code: &str, virtual_file_path: &Path, phases: &[ProcessingPhase], output_dir: &Path) -> Result<()> {
+        println!("Processing single Rust file: {}", virtual_file_path.display());
+
+        // Create output directory structure
+        std::fs::create_dir_all(output_dir)?;
+
+        // Process each phase separately
+        for phase in phases {
+            println!("Processing phase: {:?}", phase);
+            let mut phase_records = Vec::new();
+
+            // Extract semantic analysis data for this phase from the provided source_code
+            let file_records = self.extract_phase_data(source_code, virtual_file_path, phase)?;
+            phase_records.extend(file_records);
+
+            println!("Generated {} records for phase {:?}", phase_records.len(), phase);
+
+            // Write records to Parquet files (automatically split if needed)
+            self.write_phase_to_parquet(&phase_records, phase, output_dir)?;
+        }
+
+        Ok(())
+    }
+>>>>>>> c8362d0 (wup)
 }
 
 #[cfg(test)]

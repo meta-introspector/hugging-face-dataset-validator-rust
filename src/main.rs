@@ -7,6 +7,7 @@ mod dataset_loader_example;
 mod rust_analyzer_extractor;
 mod cargo2hf_extractor;
 mod llvm_ir_extractor;
+mod category_pipeline;
 
 use validator::{
     DatasetValidator, MockDataAccess, EntityIdentifier, ValidationLevel,
