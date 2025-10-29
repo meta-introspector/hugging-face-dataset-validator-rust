@@ -572,7 +572,7 @@ impl Cargo2HfExtractor {
     
     /// Placeholder implementations for other phases
     /// Implement comprehensive dependency analysis
-    fn extract_dependency_analysis(&mut self, project_path: &Path, include_dependencies: bool) -> Result<Vec<CargoProjectRecord>> {
+    fn extract_dependency_analysis(&mut self, project_path: &Path, _include_dependencies: bool) -> Result<Vec<CargoProjectRecord>> {
         let metadata = cargo_metadata::MetadataCommand::new()
             .manifest_path(project_path.join("Cargo.toml"))
             .exec()

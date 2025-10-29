@@ -12,13 +12,17 @@ keywords = ["huggingface", "dataset", "validation", "parquet", "solfunmeme"]
 categories = ["data-structures", "science", "command-line-utilities"]
 readme = "README.md"
 
+[lib]
+name = "hf_dataset_validator"
+path = "src/lib.rs"
+
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "1.0"
 rand = "0.8"
-arrow = { version = "56.1.0", path = "../arrow-rs/arrow", default-features = false }
-parquet = { version = "56.1.0", path = "../arrow-rs/parquet", default-features = false, features = ["arrow", "snap"] }
+arrow = { version = "56.1.0", default-features = false }
+parquet = { version = "56.1.0", default-features = false, features = ["arrow", "snap"] }
 tokio = { version = "1.0", features = ["full"] }
 uuid = { version = "1.0", features = ["v4"] }
 anyhow = "1.0"
@@ -28,7 +32,7 @@ chrono = "0.4.41"
 cargo_metadata = "0.18.1"
 walkdir = "2.5"
 reqwest = { version = "0.12", features = ["json", "rustls-tls"], default-features = false }
-git2 = "0.20"
+git2 = "0.18"
 
 # Note: In a real implementation, we would add rust-analyzer dependencies like:
 # ra-ide = { git = "https://github.com/rust-lang/rust-analyzer", rev = "..." }

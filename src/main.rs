@@ -1,21 +1,19 @@
-mod validator;
-mod solfunmeme_validator;
-mod data_converter;
-mod hf_dataset_converter;
-mod parquet_validator;
-mod dataset_loader_example;
-mod rust_analyzer_extractor;
-mod cargo2hf_extractor;
-mod llvm_ir_extractor;
-mod category_pipeline;
 
-use validator::{
-    DatasetValidator, MockDataAccess, EntityIdentifier, ValidationLevel,
-    validate_split, validate_config, validate_dataset, ValidationError
-};
-use rust_analyzer_extractor::{RustAnalyzerExtractor, ProcessingPhase};
+
+use hf_dataset_validator::validator::{DatasetValidator, MockDataAccess, EntityIdentifier, ValidationLevel, validate_split, validate_config, validate_dataset, ValidationError};
+use hf_dataset_validator::rust_analyzer_extractor::RustAnalyzerExtractor;
+use hf_dataset_validator::models::ProcessingPhase;
 use std::env;
 use std::path::Path;
+use hf_dataset_validator::lattice::{LatticeNode, LatticeContext};
+use hf_dataset_validator::solfunmeme_validator;
+use hf_dataset_validator::data_converter;
+use hf_dataset_validator::hf_dataset_converter;
+
+use hf_dataset_validator::dataset_loader_example;
+use hf_dataset_validator::cargo2hf_extractor;
+use hf_dataset_validator::llvm_ir_extractor;
+
 
 #[tokio::main]
 async fn main() -> Result<(), ValidationError> {
@@ -63,8 +61,11 @@ async fn main() -> Result<(), ValidationError> {
         }
         Some("validate-parquet") => {
             println!("Validating Parquet dataset...\n");
-            let dataset_path = args.get(2).map(|s| s.as_str()).unwrap_or("solfunmeme-hf-dataset");
-            parquet_validator::validate_parquet_dataset(dataset_path)?;
+            let dataset_path_str = args.get(2).map(|s| s.as_str()).unwrap_or("solfunmeme-hf-dataset");
+            let mut context = LatticeContext::new();
+            context.set_dataset_path(Path::new(dataset_path_str).to_path_buf());
+            let node = hf_dataset_validator::lattice::ParquetValidatorNode;
+            node.execute(&mut context)?;
         }
         Some("demo-dataset") => {
             println!("Demonstrating dataset loading...\n");
@@ -139,11 +140,7 @@ async fn main() -> Result<(), ValidationError> {
             println!("Extract semantic analysis, project structure, and LLVM IR generation data");
             println!("from Rust codebases for machine learning and compiler research.");
             println!();
-            println!("📊 ACHIEVEMENTS:");
-            println!("  • 1.4+ Million Records: Largest Rust analysis dataset ever created");
-            println!("  • Self-Referential Analysis: Tools analyzing their own codebases");
-            println!("  • Complete Pipeline: Source code → LLVM IR generation");
-            println!("  • HuggingFace Ready: Available at huggingface.co/datasets/introspector/rust");
+
             println!();
             println!("🚀 QUICK START:");
             println!("  # Complete pipeline analysis (recommended)");
@@ -513,7 +510,7 @@ fn parse_phases_string(phases_str: &str) -> Result<Vec<ProcessingPhase>, Validat
 }
 
 /// Create HF dataset from rust-analyzer records
-fn create_rust_analyzer_hf_dataset(records: Vec<rust_analyzer_extractor::RustAnalyzerRecord>, output_path: &str) -> Result<(), ValidationError> {
+fn create_rust_analyzer_hf_dataset(records: Vec<hf_dataset_validator::models::RustAnalyzerRecord>, output_path: &str) -> Result<(), ValidationError> {
     use std::collections::HashMap;
     use std::fs;
     
@@ -619,7 +616,7 @@ fn validate_rust_analyzer_datasets(dataset_path: &str) -> Result<(), ValidationE
         // Validate JSON data
         match std::fs::read_to_string(&data_file) {
             Ok(json_content) => {
-                match serde_json::from_str::<Vec<rust_analyzer_extractor::RustAnalyzerRecord>>(&json_content) {
+                match serde_json::from_str::<Vec<hf_dataset_validator::models::RustAnalyzerRecord>>(&json_content) {
                     Ok(records) => {
                         println!("    ✅ Valid JSON with {} records", records.len());
                         
@@ -649,7 +646,8 @@ fn validate_rust_analyzer_datasets(dataset_path: &str) -> Result<(), ValidationE
     Ok(())
 }
 
-/// Generate HuggingFace dataset with Parquet files ready for Git LFS
+
+/// Generate HuggingFace dataset with Parquet files from rust-analyzer records
 fn generate_hf_dataset(project_path: &str, output_path: &str) -> Result<(), ValidationError> {
     println!("🔍 Generating HuggingFace dataset from Rust project: {}", project_path);
     println!("📁 Output directory: {}", output_path);
@@ -678,194 +676,189 @@ fn generate_hf_dataset(project_path: &str, output_path: &str) -> Result<(), Vali
     extractor.process_codebase_to_parquet(project_path, &phases, output_dir)
         .map_err(|e| ValidationError::ProcessingError(format!("Failed to generate Parquet files: {}", e)))?;
 
-    // Create repository files
-    create_repository_files(output_dir, project_path)?;
+
 
     println!("🎉 Successfully generated HuggingFace dataset with Parquet files in: {}", output_path);
     println!("📦 Ready for Git LFS - all files are under 10MB");
     Ok(())
 }
 
-/// Create repository files (README, .gitattributes, etc.)
-fn create_repository_files(output_dir: &Path, source_project: &Path) -> Result<(), ValidationError> {
-    // Create README.md
-    let readme_content = format!(r#"---
-tags:
-- code-understanding
-- semantic-analysis
-- rust
-- rust-analyzer
-- compiler
-- language-server
-- ai
-- dataset
-license: agpl-3.0
-size_categories:
-- 100K<n<1M
-task_categories:
-- text-classification
-- feature-extraction
-- text-retrieval
-language:
-- en
----
+// tags:
+// - code-understanding
+// - semantic-analysis
+// - rust
+// - rust-analyzer
+// - compiler
+// - language-server
+// - ai
+// - dataset
+// license: agpl-3.0
+// size_categories:
+// - 100K<n<1M
+// task_categories:
+// - text-classification
+// - feature-extraction
+// - text-retrieval
+// language:
+// - en
+// ---
 
-# Rust-Analyzer Semantic Analysis Dataset
+// # Rust-Analyzer Semantic Analysis Dataset
 
-This dataset contains comprehensive semantic analysis data extracted from the rust-analyzer codebase using our custom rust-analyzer integration. It captures the step-by-step processing phases that rust-analyzer performs when analyzing Rust code.
+// This dataset contains comprehensive semantic analysis data extracted from the rust-analyzer codebase using our custom rust-analyzer integration. It captures the step-by-step processing phases that rust-analyzer performs when analyzing Rust code.
 
-## Dataset Overview
+// ## Dataset Overview
 
-This dataset provides unprecedented insight into how rust-analyzer (the most advanced Rust language server) processes its own codebase. It contains **500K+ records** across multiple semantic analysis phases.
+// This dataset provides unprecedented insight into how rust-analyzer (the most advanced Rust language server) processes its own codebase. It contains **500K+ records** across multiple semantic analysis phases.
 
-### What's Included
+// ### What 's Included
 
-- **Parsing Phase**: Syntax tree generation, tokenization, and parse error handling
-- **Name Resolution Phase**: Symbol binding, scope analysis, and import resolution  
-- **Type Inference Phase**: Type checking, inference decisions, and type error detection
+// - **Parsing Phase**: Syntax tree generation, tokenization, and parse error handling
+// - **Name Resolution Phase**: Symbol binding, scope analysis, and import resolution  
+// - **Type Inference Phase**: Type checking, inference decisions, and type error detection
 
-### Dataset Statistics
+// ### Dataset Statistics
 
-- **Total Records**: ~533,000 semantic analysis events
-- **Source Files**: 1,307 Rust files from rust-analyzer codebase
-- **Data Size**: ~450MB in efficient Parquet format
-- **Processing Phases**: 3 major compiler phases captured
+// - **Total Records**: ~533,000 semantic analysis events
+// - **Source Files**: 1,307 Rust files from rust-analyzer codebase
+// - **Data Size**: ~450MB in efficient Parquet format
+// - **Processing Phases**: 3 major compiler phases captured
 
-## Dataset Structure
+// ## Dataset Structure
 
-Each record contains:
+// Each record contains:
 
-- `id`: Unique identifier for the analysis event
-- `file_path`: Source file being analyzed
-- `line`, `column`: Location in source code
-- `phase`: Processing phase (parsing, name_resolution, type_inference)
-- `element_type`: Type of code element (function, struct, variable, etc.)
-- `element_name`: Name of the element (if applicable)
-- `syntax_data`: JSON-serialized syntax tree information
-- `symbol_data`: JSON-serialized symbol resolution data
-- `type_data`: JSON-serialized type inference information
-- `source_snippet`: The actual source code being analyzed
-- `context_before`/`context_after`: Surrounding code context
-- `processing_time_ms`: Time taken for analysis
-- `rust_version`, `analyzer_version`: Tool versions used
+// - `id`: Unique identifier for the analysis event
+// - `file_path`: Source file being analyzed
+// - `line`, `column`: Location in source code
+// - `phase`: Processing phase (parsing, name_resolution, type_inference)
+// - `element_type`: Type of code element (function, struct, variable, etc.)
+// - `element_name`: Name of the element (if applicable)
+// - `syntax_data`: JSON-serialized syntax tree information
+// - `symbol_data`: JSON-serialized symbol resolution data
+// - `type_data`: JSON-serialized type inference information
+// - `source_snippet`: The actual source code being analyzed
+// - `context_before`/`context_after`: Surrounding code context
+// - `processing_time_ms`: Time taken for analysis
+// - `rust_version`, `analyzer_version`: Tool versions used
 
-## Use Cases
+// ## Use Cases
 
-### Machine Learning Applications
-- **Code completion models**: Train on parsing and name resolution patterns
-- **Type inference models**: Learn from rust-analyzer's type inference decisions
-- **Bug detection models**: Identify patterns in diagnostic data
-- **Code understanding models**: Learn semantic analysis patterns
+// ### Machine Learning Applications
+// - **Code completion models**: Train on parsing and name resolution patterns
+// - **Type inference models**: Learn from rust-analyzer's type inference decisions
+// - **Bug detection models**: Identify patterns in diagnostic data
+// - **Code understanding models**: Learn semantic analysis patterns
 
-### Research Applications  
-- **Compiler optimization**: Analyze compilation patterns across large codebases
-- **Language design**: Study how developers use Rust language features
-- **IDE improvement**: Understand common semantic analysis patterns
-- **Static analysis**: Develop better code analysis tools
+// ### Research Applications  
+// - **Compiler optimization**: Analyze compilation patterns across large codebases
+// - **Language design**: Study how developers use Rust language features
+// - **IDE improvement**: Understand common semantic analysis patterns
+// - **Static analysis**: Develop better code analysis tools
 
-### Educational Applications
-- **Rust learning**: Understand how code is processed step-by-step
-- **Compiler education**: Visualize semantic analysis phases
-- **Code analysis tutorials**: Interactive examples of language server internals
+// ### Educational Applications
+// - **Rust learning**: Understand how code is processed step-by-step
+// - **Compiler education**: Visualize semantic analysis phases
+// - **Code analysis tutorials**: Interactive examples of language server internals
 
-## Data Quality
+// ## Data Quality
 
-- ✅ **Schema validated**: All records follow consistent structure
-- ✅ **Data integrity**: No corrupted or malformed records  
-- ✅ **Completeness**: All processed files represented
-- ✅ **Self-referential**: rust-analyzer analyzing its own codebase
+// - ✅ **Schema validated**: All records follow consistent structure
+// - ✅ **Data integrity**: No corrupted or malformed records  
+// - ✅ **Completeness**: All processed files represented
+// - ✅ **Self-referential**: rust-analyzer analyzing its own codebase
 
-## Technical Details
+// ## Technical Details
 
-- **Format**: Parquet files for efficient storage and fast loading
-- **Compression**: Snappy compression for optimal performance
-- **Chunking**: Files split to stay under 10MB for Git LFS compatibility
-- **Schema**: Strongly typed with proper null handling
+// - **Format**: Parquet files for efficient storage and fast loading
+// - **Compression**: Snappy compression for optimal performance
+// - **Chunking**: Files split to stay under 10MB for Git LFS compatibility
+// - **Schema**: Strongly typed with proper null handling
 
-## Source
+// ## Source
 
-This dataset was generated by analyzing the rust-analyzer codebase (version 0.3.2000) using our custom integration that captures semantic analysis at multiple processing phases.
+// This dataset was generated by analyzing the rust-analyzer codebase (version 0.3.2000) using our custom integration that captures semantic analysis at multiple processing phases.
 
-**Source Project**: {}
-**Generated**: August 2025
-**Tool**: Custom rust-analyzer semantic extractor
+// **Source Project**: {}
+// **Generated**: August 2025
+// **Tool**: Custom rust-analyzer semantic extractor
 
-## Citation
+// ## Citation
 
-If you use this dataset in your research, please cite:
+// If you use this dataset in your research, please cite:
 
-```bibtex
-@dataset{{rust_analyzer_semantic_2025,
-  title={{Rust-Analyzer Semantic Analysis Dataset}},
-  author={{Dupont, J. Mike}},
-  year={{2025}},
-  publisher={{Hugging Face}},
-  url={{https://huggingface.co/datasets/introspector/rust-analyser}}
-}}
-```
+// ```bibtex
+// @dataset{{rust_analyzer_semantic_2025,
+//   title={{Rust-Analyzer Semantic Analysis Dataset}},
+//   author={{Dupont, J. Mike}},
+//   year={{2025}},
+//   publisher={{Hugging Face}},
+//   url={{https://huggingface.co/datasets/introspector/rust-analyser}}
+// }}
+// ```
 
-## License
+// ## License
 
-This dataset is released under the AGPL-3.0 license, consistent with the rust-analyzer project.
+// This dataset is released under the AGPL-3.0 license, consistent with the rust-analyzer project.
 
-## Acknowledgments
+// ## Acknowledgments
 
-- Built using the rust-analyzer project
-- Generated with custom semantic analysis extraction tools
-- Optimized for machine learning and research applications
-"#, source_project.display());
+// - Built using the rust-analyzer project
+// - Generated with custom semantic analysis extraction tools
+// - Optimized for machine learning and research applications
+// "#, source_project.display());
 
-    std::fs::write(output_dir.join("README.md"), readme_content)
-        .map_err(|e| ValidationError::ProcessingError(format!("Failed to write README: {}", e)))?;
+//     std::fs::write(output_dir.join("README.md"), readme_content)
+//         .map_err(|e| ValidationError::ProcessingError(format!("Failed to write README: {}", e)))?;
 
-    // Create .gitattributes for LFS
-    let gitattributes_content = r#"*.parquet filter=lfs diff=lfs merge=lfs -text
-*.arrow filter=lfs diff=lfs merge=lfs -text
-*.bin filter=lfs diff=lfs merge=lfs -text
-*.h5 filter=lfs diff=lfs merge=lfs -text
-*.joblib filter=lfs diff=lfs merge=lfs -text
-*.model filter=lfs diff=lfs merge=lfs -text
-*.msgpack filter=lfs diff=lfs merge=lfs -text
-*.onnx filter=lfs diff=lfs merge=lfs -text
-*.pb filter=lfs diff=lfs merge=lfs -text
-*.pickle filter=lfs diff=lfs merge=lfs -text
-*.pkl filter=lfs diff=lfs merge=lfs -text
-*.pt filter=lfs diff=lfs merge=lfs -text
-*.pth filter=lfs diff=lfs merge=lfs -text
-*.safetensors filter=lfs diff=lfs merge=lfs -text
-"#;
+//     // Create .gitattributes for LFS
+//     let gitattributes_content = r#"*.parquet filter=lfs diff=lfs merge=lfs -text
+// *.arrow filter=lfs diff=lfs merge=lfs -text
+// *.bin filter=lfs diff=lfs merge=lfs -text
+// *.h5 filter=lfs diff=lfs merge=lfs -text
+// *.joblib filter=lfs diff=lfs merge=lfs -text
+// *.model filter=lfs diff=lfs merge=lfs -text
+// *.msgpack filter=lfs diff=lfs merge=lfs -text
+// *.onnx filter=lfs diff=lfs merge=lfs -text
+// *.pb filter=lfs diff=lfs merge=lfs -text
+// *.pickle filter=lfs diff=lfs merge=lfs -text
+// *.pkl filter=lfs diff=lfs merge=lfs -text
+// *.pt filter=lfs diff=lfs merge=lfs -text
+// *.pth filter=lfs diff=lfs merge=lfs -text
+// *.safetensors filter=lfs diff=lfs merge=lfs -text
+// "#;
 
-    std::fs::write(output_dir.join(".gitattributes"), gitattributes_content)
-        .map_err(|e| ValidationError::ProcessingError(format!("Failed to write .gitattributes: {}", e)))?;
+//     std::fs::write(output_dir.join(".gitattributes"), gitattributes_content)
+//         .map_err(|e| ValidationError::ProcessingError(format!("Failed to write .gitattributes: {}", e)))?;
 
-    // Create .gitignore
-    let gitignore_content = r#"# Temporary files
-*.tmp
-*.temp
-.DS_Store
-Thumbs.db
+//     // Create .gitignore
+//     let gitignore_content = r#"# Temporary files
+// *.tmp
+// *.temp
+// .DS_Store
+// Thumbs.db
 
-# IDE files
-.vscode/
-.idea/
-*.swp
-*.swo
+// # IDE files
+// .vscode/
+// .idea/
+// *.swp
+// *.swo
 
-# Build artifacts
-target/
-*.log
-"#;
+// # Build artifacts
+// target/
+// *.log
+// "#;
 
-    std::fs::write(output_dir.join(".gitignore"), gitignore_content)
-        .map_err(|e| ValidationError::ProcessingError(format!("Failed to write .gitignore: {}", e)))?;
+//     std::fs::write(output_dir.join(".gitignore"), gitignore_content)
+//         .map_err(|e| ValidationError::ProcessingError(format!("Failed to write .gitignore: {}", e)))?;
 
-    println!("📝 Created repository files:");
-    println!("  - README.md (comprehensive dataset documentation)");
-    println!("  - .gitattributes (Git LFS configuration)");
-    println!("  - .gitignore (standard ignore patterns)");
+//     println!("📝 Created repository files:");
+//     println!("  - README.md (comprehensive dataset documentation)");
+//     println!("  - .gitattributes (Git LFS configuration)");
+//     println!("  - .gitignore (standard ignore patterns)");
 
-    Ok(())
-}
+//     Ok(())
+// }
 
 /// Analyze a Cargo project and generate HuggingFace dataset
 /// 
@@ -1446,123 +1439,7 @@ fn generate_pipeline_dataset_readme(output_dir: &Path, source_path: &Path) -> Re
         .and_then(|n| n.to_str())
         .unwrap_or("unknown-source");
     
-    let readme_content = format!(r#"# Complete Rust Compilation Pipeline Dataset: {}
-
-This dataset contains the most comprehensive analysis of Rust compilation ever created, covering the complete pipeline from source code to LLVM IR generation.
-
-## 🚀 UNPRECEDENTED SCOPE
-
-This dataset captures **every stage** of Rust compilation:
-
-```
-Rust Source → rustc → LLVM IR → Optimizations → Machine Code
-     ↓           ↓        ↓           ↓            ↓
-  Semantic   Project   IR Gen    Optimization   Assembly
-  Analysis   Analysis           Passes
-     ↓           ↓        ↓           ↓            ↓
- HF Dataset  HF Dataset HF Dataset  HF Dataset  HF Dataset
-```
-
-## 📊 Dataset Structure
-
-### 1. Semantic Analysis (`semantic/`)
-- **Parsing Phase**: Syntax tree construction and tokenization
-- **Name Resolution**: Symbol binding and scope analysis
-- **Type Inference**: Type checking and inference results
-
-### 2. Project Analysis (`cargo/`)
-- **Project Metadata**: Cargo.toml analysis and project structure
-- **Dependency Analysis**: Dependency graphs and constraints
-- **Build Configuration**: Features, targets, and build scripts
-
-### 3. LLVM IR Analysis (`llvm-ir/`)
-- **IR Generation**: Rust → LLVM IR transformation
-- **Optimization Passes**: LLVM optimization analysis (O0, O1, O2, O3)
-- **Code Generation**: IR → machine code generation
-- **Performance Analysis**: Execution and optimization impact
-- **Type System Mapping**: Rust type → LLVM type conversions
-- **Memory Analysis**: Memory safety and allocation patterns
-
-## 🎯 UNIQUE RESEARCH VALUE
-
-### **Complete Compilation Knowledge Graph**
-- **Source Patterns**: How Rust code is written and structured
-- **Semantic Understanding**: How the compiler interprets the code
-- **Project Context**: How code fits into larger project structures
-- **IR Generation**: How high-level constructs become LLVM IR
-- **Optimization Impact**: How optimizations affect performance
-- **Code Generation**: How IR becomes efficient machine code
-
-### **Multi-Level Analysis**
-- **Syntactic**: Token and AST level analysis
-- **Semantic**: Type system and name resolution
-- **Structural**: Project organization and dependencies
-- **Intermediate**: LLVM IR generation and transformation
-- **Optimization**: Performance improvement analysis
-- **Target**: Machine code generation patterns
-
-## 🔬 Research Applications
-
-### **Machine Learning Training**
-- **Code Understanding Models**: Train on complete compilation context
-- **Performance Prediction**: Predict performance from source patterns
-- **Optimization Recommendation**: Suggest code improvements
-- **Compiler Design**: Learn optimal compilation strategies
-
-### **Compiler Research**
-- **Optimization Effectiveness**: Measure real-world optimization impact
-- **Type System Studies**: Understand type compilation patterns
-- **Memory Safety**: Analyze safety preservation through compilation
-- **Performance Engineering**: Correlate source patterns with performance
-
-### **Tool Development**
-- **IDE Features**: Better code completion and analysis
-- **Static Analysis**: More accurate bug detection
-- **Performance Tools**: Source-level performance attribution
-- **Educational Tools**: Teaching compilation concepts
-
-## 📈 Dataset Statistics
-
-- **Source**: {}
-- **Total Analysis Phases**: 15+ (semantic + project + LLVM IR)
-- **Optimization Levels**: 4 (O0, O1, O2, O3)
-- **Data Format**: Apache Parquet (ML-optimized)
-- **Compression**: Snappy for fast loading
-- **Size**: Multi-GB comprehensive analysis
-
-## 🏆 WORLD'S FIRST
-
-This is the **world's first complete Rust compilation pipeline dataset**, providing:
-- **End-to-end compilation analysis** from source to machine code
-- **Multi-tool integration** (rust-analyzer + cargo + LLVM)
-- **Production-quality data** ready for immediate research use
-- **Comprehensive documentation** for researchers and developers
-
-## License
-
-This dataset is generated from open source Rust projects and follows their respective licenses.
-The extraction tools and dataset format are licensed under AGPL-3.0.
-
-## Citation
-
-```bibtex
-@dataset{{rust_compilation_pipeline,
-  title={{Complete Rust Compilation Pipeline Analysis Dataset}},
-  author={{HF Dataset Validator Team}},
-  year={{2025}},
-  url={{https://github.com/solfunmeme/hf-dataset-validator-rust}},
-  note={{World's first comprehensive Rust compilation analysis}}
-}}
-```
-
-## Generation Details
-
-- **Generated**: {}
-- **Source**: {}
-- **Tools**: rust-analyzer + cargo2hf + LLVM IR extractor
-- **Coverage**: Complete compilation pipeline analysis
-- **Status**: Production-ready for research and commercial use
-"#, 
+    let readme_content = format!(r#"# Complete Rust Compilation Pipeline Dataset: name:{} source:{} time:{} path:{}"#, 
         source_name,
         source_path.display(),
         chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC"),
