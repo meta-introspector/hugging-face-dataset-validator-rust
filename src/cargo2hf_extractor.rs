@@ -57,6 +57,7 @@ use reqwest;
 
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
+use std::collections::HashMap;
 
 use arrow::array::{StringArray, UInt32Array, UInt64Array, Float32Array, BooleanArray};
 use arrow::datatypes::{DataType, Field, Schema};
