@@ -95,12 +95,16 @@ impl LatticeBuilder {
         
         println!("  ✓ AST data extracted");
         
-        // Register for queries
-        self.ctx.register_parquet(
-            "ast",
-            layer0_dir.join("ast.parquet").to_str().unwrap(),
-            ParquetReadOptions::default(),
-        ).await?;
+        // Register parsing phase table
+        let parsing_path = layer0_dir.join("ast.parquet/parsing-phase/data.parquet");
+        if parsing_path.exists() {
+            self.ctx.register_parquet(
+                "ast",
+                parsing_path.to_str().unwrap(),
+                ParquetReadOptions::default(),
+            ).await?;
+            println!("  ✓ Registered 'ast' table from parsing phase");
+        }
         
         Ok(())
     }
@@ -274,6 +278,11 @@ impl LatticeBuilder {
         
         if batches.is_empty() {
             return Ok(());
+        }
+        
+        // Create parent directory
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
         }
         
         let file = File::create(path)?;
